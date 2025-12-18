@@ -61,7 +61,174 @@ This will:
 - Make it executable
 - Display commands to run it
 
-## Quick Start Guide
+## Using Multipass (Local Testing)
+
+Multipass allows you to test the cloud-init configuration locally before deploying to a cloud provider.
+
+### Install Multipass
+
+```bash
+# macOS
+brew install multipass
+
+# Linux
+sudo snap install multipass
+
+# Windows
+# Download from https://multipass.run/install
+```
+
+### Launch VM with Multipass
+
+**Basic Launch:**
+```bash
+multipass launch --name frontendx-build --cloud-init cloud-init.yaml
+```
+
+**Recommended Launch (with custom specs):**
+```bash
+multipass launch --name frontendx-build \
+  --cpus 4 \
+  --memory 8G \
+  --disk 30G \
+  --cloud-init cloud-init.yaml
+```
+
+Recommended specifications:
+- **CPUs:** 4 cores (faster builds)
+- **Memory:** 8GB (Docker builds are memory-intensive)
+- **Disk:** 30GB (space for images and build cache)
+
+### Wait for Initialization
+
+Cloud-init will take 2-5 minutes to:
+- Create user `kevin`
+- Install Docker
+- Update packages
+- Install Git
+
+**Check cloud-init status:**
+```bash
+multipass exec frontendx-build -- cloud-init status --wait
+```
+
+### Get VM Information
+
+```bash
+# List all VMs
+multipass list
+
+# View detailed VM info
+multipass info frontendx-build
+```
+
+### Access the VM
+
+**Option A: Shell as ubuntu user, then switch to kevin**
+```bash
+multipass shell frontendx-build
+# Inside VM
+su - kevin
+# Password: itsoktouseai
+```
+
+**Option B: SSH directly as kevin**
+```bash
+# Get IP address
+multipass list
+
+# SSH as kevin
+ssh kevin@<vm-ip>
+# Password: itsoktouseai
+```
+
+### Deploy and Run Build Script
+
+**Using the deploy helper:**
+```bash
+# Get VM IP from multipass list
+./deploy-to-vm.sh <vm-ip>
+```
+
+**Or transfer directly with Multipass:**
+```bash
+multipass transfer build-docker-images.sh frontendx-build:/home/kevin/
+
+# Then shell in and run
+multipass shell frontendx-build
+su - kevin
+chmod +x build-docker-images.sh
+./build-docker-images.sh
+```
+
+### Complete Multipass Workflow
+
+```bash
+# 1. Launch VM
+multipass launch --name frontendx-build \
+  --cpus 4 --memory 8G --disk 30G \
+  --cloud-init cloud-init.yaml
+
+# 2. Wait for cloud-init (2-5 minutes)
+multipass exec frontendx-build -- cloud-init status --wait
+
+# 3. Get VM IP
+multipass list
+
+# 4. Deploy build script
+./deploy-to-vm.sh <vm-ip-from-step-3>
+
+# 5. SSH and run
+ssh kevin@<vm-ip>
+./build-docker-images.sh
+```
+
+### Useful Multipass Commands
+
+```bash
+# List all VMs
+multipass list
+
+# Start VM
+multipass start frontendx-build
+
+# Stop VM
+multipass stop frontendx-build
+
+# Delete VM
+multipass delete frontendx-build
+multipass purge
+
+# View VM info
+multipass info frontendx-build
+
+# Mount local directory into VM
+multipass mount /local/path frontendx-build:/vm/path
+
+# Transfer files
+multipass transfer file.txt frontendx-build:/home/ubuntu/
+
+# Execute command in VM
+multipass exec frontendx-build -- docker ps
+
+# View cloud-init logs
+multipass exec frontendx-build -- sudo cat /var/log/cloud-init-output.log
+```
+
+### Verify Installation
+
+```bash
+# Check Docker installation
+multipass exec frontendx-build -- docker --version
+
+# Verify kevin user exists
+multipass exec frontendx-build -- id kevin
+
+# Check if kevin can use Docker
+multipass exec frontendx-build -- su - kevin -c "docker ps"
+```
+
+## Quick Start Guide (Cloud Providers)
 
 ### Step 1: Create VM with Cloud-Init
 1. Create a new VM with your cloud provider
@@ -149,19 +316,59 @@ Each build generates detailed logs including:
 
 ## Troubleshooting
 
-### VM Not Accessible
+### Multipass Issues
+
+**Cloud-init not completing:**
+```bash
+# Check cloud-init status
+multipass exec frontendx-build -- cloud-init status
+
+# View cloud-init logs
+multipass exec frontendx-build -- sudo cat /var/log/cloud-init-output.log
+
+# Check for errors
+multipass exec frontendx-build -- sudo cat /var/log/cloud-init.log
+```
+
+**VM won't start:**
+```bash
+# Check VM status
+multipass list
+
+# View VM logs
+multipass info frontendx-build
+
+# Restart VM
+multipass restart frontendx-build
+```
+
+**Can't connect to VM:**
+```bash
+# Verify VM is running
+multipass list
+
+# Get VM IP
+multipass info frontendx-build
+
+# Test connectivity
+ping <vm-ip>
+```
+
+### VM Not Accessible (Cloud Providers)
 - Verify security groups/firewall rules allow SSH (port 22)
 - Check VM is running
 - Verify IP address is correct
 
 ### Docker Not Installed
 - Check cloud-init logs: `sudo cat /var/log/cloud-init-output.log`
+- Verify cloud-init completed: `cloud-init status`
 - Manually install Docker: `curl -fsSL https://get.docker.com | sh`
 
 ### Build Failures
 - Check disk space: `df -h`
 - Review application logs in `~/frontendx-builds/docker-build-logs/`
 - Verify internet connectivity: `ping github.com`
+- Check Docker is running: `docker ps`
 
 ### Out of Disk Space
 ```bash
@@ -170,6 +377,11 @@ docker system prune -a -f
 
 # Remove old logs
 rm -rf ~/frontendx-builds/docker-build-logs/old_*
+
+# For Multipass: Increase disk size (requires VM recreation)
+multipass delete frontendx-build
+multipass purge
+multipass launch --name frontendx-build --cpus 4 --memory 8G --disk 50G --cloud-init cloud-init.yaml
 ```
 
 ## Security Notes
@@ -184,6 +396,7 @@ rm -rf ~/frontendx-builds/docker-build-logs/old_*
 
 - [Cloud-init Documentation](https://cloudinit.readthedocs.io/)
 - [Docker Documentation](https://docs.docker.com/)
+- [Multipass Documentation](https://multipass.run/docs)
 - [frontendx Repository](https://github.com/dictyBase/frontendx)
 - [Build Script Detailed Docs](./BUILD_SCRIPT_README.md)
 
@@ -193,3 +406,4 @@ For issues or questions about:
 - **frontendx project:** Check the [GitHub repository](https://github.com/dictyBase/frontendx)
 - **Cloud-init:** See [official documentation](https://cloudinit.readthedocs.io/)
 - **Docker:** Visit [Docker docs](https://docs.docker.com/)
+- **Multipass:** Check [Multipass documentation](https://multipass.run/docs) or [GitHub issues](https://github.com/canonical/multipass/issues)
