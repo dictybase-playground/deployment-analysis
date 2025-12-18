@@ -1,0 +1,41 @@
+#cloud-config
+# Cloud-init configuration for Docker-ready instance
+# Documentation: https://cloudinit.readthedocs.io/
+
+# User configuration
+users:
+  - name: kevin                           # Username for the new user
+    sudo: ['ALL=(ALL) NOPASSWD:ALL']      # Grant passwordless sudo access
+    groups: sudo, wheel                   # Add to admin groups (sudo for Debian/Ubuntu, wheel for RHEL/CentOS)
+    shell: /bin/bash                      # Set default shell
+    lock_passwd: false                    # Allow password authentication
+    plain_text_passwd: itsoktouseai       # Password (will be hashed on first boot)
+
+# Password configuration
+chpasswd:
+  expire: false                           # Don't force password change on first login
+
+# SSH configuration
+ssh_pwauth: true                          # Enable SSH password authentication
+
+# Package management
+package_update: true                      # Update package lists on first boot
+package_upgrade: true                     # Upgrade all installed packages to latest versions
+
+# Install prerequisite packages for Docker and development tools
+packages:
+  - apt-transport-https                   # HTTPS transport for APT
+  - ca-certificates                       # Common CA certificates
+  - curl                                  # Command-line tool for transferring data
+  - gnupg                                 # GNU Privacy Guard for package verification
+  - lsb-release                           # Linux Standard Base version reporting
+  - software-properties-common            # Manage software repositories
+  - git                                   # Version control system (for cloning repositories)
+
+# Commands to run after packages are installed
+runcmd:
+  - curl -fsSL https://get.docker.com -o /tmp/get-docker.sh    # Download Docker installation script
+  - sh /tmp/get-docker.sh                                      # Install Docker
+  - usermod -aG docker kevin                                   # Add kevin to docker group (no sudo needed for docker commands)
+  - systemctl enable docker                                    # Enable Docker to start on boot
+  - systemctl start docker                                     # Start Docker service immediately
