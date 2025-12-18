@@ -61,6 +61,38 @@ This will:
 - Make it executable
 - Display commands to run it
 
+### 5. justfile
+Automation recipes using [just](https://github.com/casey/just) command runner for Multipass workflows.
+
+**Usage:**
+```bash
+# Complete quickstart (launch, wait, deploy, build)
+just quickstart
+
+# Individual steps
+just launch      # Launch VM
+just wait-init   # Wait for cloud-init
+just deploy      # Deploy build script
+just run-build   # Run the build
+
+# Management
+just info        # VM information
+just list        # List all VMs
+just delete      # Delete VM
+```
+
+**Install just:**
+```bash
+# macOS
+brew install just
+
+# Linux
+cargo install just  # or use your package manager
+
+# Windows
+cargo install just  # or download from releases
+```
+
 ## Using Multipass (Local Testing)
 
 Multipass allows you to test the cloud-init configuration locally before deploying to a cloud provider.
