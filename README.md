@@ -79,6 +79,12 @@ just run-build   # Run the build
 just info        # VM information
 just list        # List all VMs
 just delete      # Delete VM
+
+# Logs
+just logs-list    # List all log files
+just logs-summary # View summary log
+just logs-app frontpage  # View specific app log (frontpage, genomepage, publication, stock-center)
+just logs-tail    # Tail logs in real-time
 ```
 
 **Install just:**
@@ -184,17 +190,24 @@ ssh kevin@<vm-ip>
 
 **Or transfer directly with Multipass:**
 ```bash
-multipass transfer build-docker-images.sh frontendx-build:/home/kevin/
+multipass transfer build-docker-images.sh frontendx-build:/tmp/
+multipass exec frontendx-build -- sudo mv /tmp/build-docker-images.sh /home/kevin/
+multipass exec frontendx-build -- sudo chown kevin:kevin /home/kevin/build-docker-images.sh
+multipass exec frontendx-build -- sudo chmod +x /home/kevin/build-docker-images.sh
 
-# Then shell in and run
-multipass shell frontendx-build
-su - kevin
-chmod +x build-docker-images.sh
-./build-docker-images.sh
+# Then run
+multipass exec frontendx-build -- sudo -u kevin -i ./build-docker-images.sh
 ```
 
 ### Complete Multipass Workflow
 
+**Option A: Using just (recommended)**
+```bash
+# One command does everything
+just quickstart
+```
+
+**Option B: Manual steps**
 ```bash
 # 1. Launch VM
 multipass launch --name frontendx-build \
@@ -204,15 +217,14 @@ multipass launch --name frontendx-build \
 # 2. Wait for cloud-init (2-5 minutes)
 multipass exec frontendx-build -- cloud-init status --wait
 
-# 3. Get VM IP
-multipass list
+# 3. Deploy build script
+multipass transfer build-docker-images.sh frontendx-build:/tmp/
+multipass exec frontendx-build -- sudo mv /tmp/build-docker-images.sh /home/kevin/
+multipass exec frontendx-build -- sudo chown kevin:kevin /home/kevin/build-docker-images.sh
+multipass exec frontendx-build -- sudo chmod +x /home/kevin/build-docker-images.sh
 
-# 4. Deploy build script
-./deploy-to-vm.sh <vm-ip-from-step-3>
-
-# 5. SSH and run
-ssh kevin@<vm-ip>
-./build-docker-images.sh
+# 4. Run the build
+multipass exec frontendx-build -- sudo -u kevin -i ./build-docker-images.sh
 ```
 
 ### Useful Multipass Commands
@@ -257,7 +269,7 @@ multipass exec frontendx-build -- docker --version
 multipass exec frontendx-build -- id kevin
 
 # Check if kevin can use Docker
-multipass exec frontendx-build -- su - kevin -c "docker ps"
+multipass exec frontendx-build -- sudo -u kevin docker ps
 ```
 
 ## Quick Start Guide (Cloud Providers)
@@ -429,6 +441,7 @@ multipass launch --name frontendx-build --cpus 4 --memory 8G --disk 50G --cloud-
 - [Cloud-init Documentation](https://cloudinit.readthedocs.io/)
 - [Docker Documentation](https://docs.docker.com/)
 - [Multipass Documentation](https://multipass.run/docs)
+- [just Command Runner](https://github.com/casey/just)
 - [frontendx Repository](https://github.com/dictyBase/frontendx)
 - [Build Script Detailed Docs](./BUILD_SCRIPT_README.md)
 
