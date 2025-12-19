@@ -11,7 +11,7 @@ WORK_DIR="$HOME/frontendx-builds"
 PROJECT_DIR="$WORK_DIR/frontendx"
 DOCKER_DIR="$PROJECT_DIR/docker"
 LOG_DIR="$WORK_DIR/docker-build-logs"
-BUILD_STATE="${BUILD_STATE:-production}"  # Default to production, can be overridden
+BUILD_STATE="${BUILD_STATE:-development}"  # Default to development, can be overridden
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 
 # Applications to build (Dockerfile name : image tag)
@@ -184,9 +184,9 @@ main() {
         image_name="${APPLICATIONS[$dockerfile]}"
 
         if build_application "$dockerfile" "$image_name"; then
-            ((success_count++))
+            ((success_count++)) || true
         else
-            ((fail_count++))
+            ((fail_count++)) || true
         fi
 
         echo ""
