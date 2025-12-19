@@ -5,6 +5,7 @@ vm_name := "frontendx-build"
 # Complete quickstart workflow
 quickstart: launch wait-init deploy run-build
 
+simplestart: launch wait-init clone build disk-usage
 # Launch VM with cloud-init
 launch:
     multipass launch --name {{vm_name}} \
