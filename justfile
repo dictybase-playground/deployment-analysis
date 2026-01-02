@@ -2,10 +2,8 @@
 
 vm_name := "frontendx-build"
 
-# Complete quickstart workflow
-quickstart: launch wait-init deploy run-build
+quickstart: launch wait-init clone build
 
-simplestart: launch wait-init clone build disk-usage
 # Launch VM with cloud-init
 launch:
     multipass launch --name {{vm_name}} \
@@ -17,13 +15,6 @@ launch:
 # Wait for cloud-init to complete
 wait-init:
     multipass exec {{vm_name}} -- cloud-init status --wait
-
-# Deploy build script to VM
-deploy:
-    multipass transfer build-docker-images.sh {{vm_name}}:/tmp/
-    multipass exec {{vm_name}} -- sudo mv /tmp/build-docker-images.sh /home/kevin/
-    multipass exec {{vm_name}} -- sudo chown kevin:kevin /home/kevin/build-docker-images.sh
-    multipass exec {{vm_name}} -- sudo chmod +x /home/kevin/build-docker-images.sh
 
 # Clone or update frontendx repository
 clone:
@@ -38,10 +29,6 @@ clone:
         multipass exec {{vm_name}} -- sudo -u kevin git clone -b develop https://github.com/dictyBase/frontendx /home/kevin/frontendx-builds/frontendx
     fi
     echo "✓ Repository ready"
-
-# Run the build script on the VM
-run-build:
-    multipass exec {{vm_name}} -- sudo -u kevin -i ./build-docker-images.sh
 
 # Build all Docker images directly
 build:
