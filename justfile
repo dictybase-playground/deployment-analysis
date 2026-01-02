@@ -2,15 +2,24 @@
 
 vm_name := "frontendx-build"
 
-quickstart: launch wait-init clone build
+quickstart: launch wait-init disk-usage clone build disk-usage
 
 # Launch VM with cloud-init
 launch:
-    multipass launch --name {{vm_name}} \
-        --cpus 4 \
-        --memory 16G \
-        --disk 14G \
-        --cloud-init cloud-init.yaml
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if multipass list --format csv | grep -q "^{{vm_name}},"; then
+        echo "VM {{vm_name}} already exists, skipping launch"
+    else
+        echo "Launching VM {{vm_name}}..."
+        multipass launch --name {{vm_name}} \
+            --cpus 4 \
+            --memory 16G \
+            --disk 14G \
+            --cloud-init cloud-init.yaml \
+    	    noble
+        echo "✓ VM launched successfully"
+    fi
 
 # Wait for cloud-init to complete
 wait-init:
@@ -69,7 +78,7 @@ logs-tail:
 # Check disk usage on VM
 disk-usage:
     @echo "=== Filesystem Usage ==="
-    @multipass exec {{vm_name}} -- df -h
+    @multipass exec {{vm_name}} -- df -h /dev/sda1
     @echo ""
     @echo "=== Docker Disk Usage ==="
     @multipass exec {{vm_name}} -- sudo -u kevin docker system df
